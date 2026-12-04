@@ -239,7 +239,7 @@ class MainActivity : Activity() {
     }
 
     // Touch (phone testing) and touchpad motion events: swipe = forward/back, tap = select, long press = exit.
-    private val gestures = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+    private val gestures by lazy { GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
         override fun onSingleTapUp(e: MotionEvent): Boolean { handle(Cmd.SELECT); return true }
         override fun onLongPress(e: MotionEvent) = handle(Cmd.EXIT)
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
             handle(if (forward) Cmd.FORWARD else Cmd.BACK)
             return true
         }
-    })
+    }) }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (errorMode) { if (ev.action == MotionEvent.ACTION_UP) finish(); return true }
