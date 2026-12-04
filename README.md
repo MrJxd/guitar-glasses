@@ -6,7 +6,7 @@ A lyrics + guitar chords viewer for Rokid AI Glasses. Chords are drawn above the
 temple touchpad, and the song can scroll by itself at the song's tempo. Songs are ChordPro files and can be
 added from an iPhone in Safari while the glasses are on the same Wi-Fi.
 
-## ทำอะไรได้ (เวอร์ชัน 0.1)
+## ทำอะไรได้ (เวอร์ชัน 0.1.8)
 
 - แสดงคอร์ดตัวหนาเหนือเนื้อร้อง วางตรงพยางค์ไทย (สระบน/ล่าง วรรณยุกต์ และสระหน้าไม่หลุดจากพยัญชนะ)
 - ตัดบรรทัดยาวตามคำภาษาไทย ฝังฟอนต์ Noto Sans Thai ไว้ในแอป
@@ -14,16 +14,18 @@ added from an iPhone in Safari while the glasses are on the same Wi-Fi.
 - ปรับคีย์ (transpose) และแสดง Capo
 - รับเพลงจาก iPhone ผ่านหน้าเว็บที่แว่นเปิดเอง (ไม่ต้องมีเซิร์ฟเวอร์ ไม่ต้องใช้อินเทอร์เน็ต)
 - แปลงเพลงที่คอร์ดอยู่บรรทัดบนเนื้อร้อง (แบบเว็บคอร์ดทั่วไป) เป็น ChordPro ให้อัตโนมัติ
+- ปรับขนาดตัวอักษร 60–140% และจำความเร็วเลื่อนอัตโนมัติแยกแต่ละเพลง
+- หน้าเปิดแอปแสดงเครดิต "By MasterJ Music"
 
 ## ดาวน์โหลด
 
-ไฟล์ติดตั้ง: [release/guitar-glasses-0.1.0.apk](release/guitar-glasses-0.1.0.apk) (เปิดลิงก์แล้วกดปุ่มดาวน์โหลด ⤓ มุมขวา)
+ไฟล์ติดตั้ง: [release/guitar-glasses-0.1.8.apk](release/guitar-glasses-0.1.8.apk) (เปิดลิงก์แล้วกดปุ่มดาวน์โหลด ⤓ มุมขวา)
 
 ## ติดตั้งผ่านแอป Hi Rokid บน iPhone
 
 1. ดาวน์โหลดไฟล์ .apk ลงแอป Files ของ iPhone
 2. เปิดแอป Hi Rokid ที่เชื่อมกับแว่นอยู่ > Toolbox > Install a new app
-3. เลือกไฟล์ guitar-glasses-0.1.0.apk แล้วกดยืนยันการติดตั้ง
+3. เลือกไฟล์ guitar-glasses-0.1.8.apk แล้วกดยืนยันการติดตั้ง
 
 ## ติดตั้งลงแว่น (ADB)
 
@@ -31,7 +33,8 @@ added from an iPhone in Safari while the glasses are on the same Wi-Fi.
    - Mac: `brew install android-platform-tools`
    - Windows: ดาวน์โหลด "SDK Platform-Tools" จากเว็บ Android Developers แล้วแตกไฟล์
 2. ต่อแว่นเข้าคอมด้วยสายดีบัก แล้วรัน `adb devices` ต้องเห็นเครื่องขึ้นมา (ถ้าขึ้น unauthorized ให้กดยอมรับบนแว่น)
-3. ติดตั้ง: `adb install -r guitar-glasses-0.1.0.apk`
+3. ติดตั้ง: `adb install -r guitar-glasses-0.1.8.apk`
+   ติดตั้งเวอร์ชันใหม่ทับด้วยคำสั่งเดิมได้เลย เพลงที่ใส่ไว้ไม่หาย
 4. เปิดแอปจากหน้ารวมแอปของแว่น หรือรัน `adb shell am start -n com.guitarglasses/.MainActivity`
 
 ใส่ไฟล์เพลงผ่านสายก็ได้:
@@ -46,14 +49,20 @@ added from an iPhone in Safari while the glasses are on the same Wi-Fi.
 | ระหว่างเลื่อนอัตโนมัติ | เร็วขึ้น 10% (จำไว้ต่อเพลง) | ช้าลง 10% (จำไว้ต่อเพลง) | หยุด | กลับไปรายการเพลง |
 
 ทัชแพดที่ขาแว่น (ROKID,PSOC-TP-R) ส่งปุ่มลูกศร: ปัดหนึ่งครั้งได้ DPAD_RIGHT ตามด้วย DPAD_DOWN (แอปนับเป็นครั้งเดียว) แตะได้ ENTER
-และการปัดแบบสัมผัสไว้ทั้งหมด และแสดง "ปุ่มล่าสุด" ด้านล่างของรายการเพลง ถ้าปัดแล้วไม่ตอบสนอง ให้ดูชื่อปุ่มตรงนั้นแล้วแจ้งเพื่อเพิ่มให้
+
+ปรับขนาดตัวอักษร: ในรายการเพลง เลื่อนไปที่ "ขนาดตัวอักษร" แล้วแตะ จะวนไป 60 → 70 → 80 → 90 → 100 → 120 → 140%
+
+ข้อแนะนำ: เปิดโหมดห้ามรบกวนบนแว่นตอนเล่น เพราะการแจ้งเตือน (เช่น LINE) จะเด้งทับแอปและแย่งการปัด
 
 ## ใส่เพลงจาก iPhone
 
 1. เปิด Wi-Fi ของแว่น แล้วต่อเข้า Personal Hotspot ของ iPhone (หรือ Wi-Fi บ้านวงเดียวกัน)
 2. ในแอปบนแว่น เลือก "รับเพลงจาก iPhone" แว่นจะแสดงที่อยู่ (เช่น `172.20.10.3:8080`) และรหัส PIN 4 หลัก
 3. พิมพ์ `http://` ตามด้วยที่อยู่นั้นใน Safari แล้วใส่ PIN
-4. เพิ่ม/แก้/ลบเพลง กด "บันทึกลงแว่น" ได้เลย เพลงเก็บอยู่ในแว่น ตอนเล่นปิด Wi-Fi ได้
+4. เพิ่ม/แก้เพลง กด "บันทึกลงแว่น" ได้เลย เพลงเก็บอยู่ในแว่น ตอนเล่นปิด Wi-Fi ได้
+5. ลบเพลง: เลือกเพลงในหน้าเว็บ แล้วกดปุ่ม "ลบเพลง" สีแดง
+
+PIN จะเหมือนเดิมทุกครั้ง ถ้าใส่ผิด 10 ครั้ง ต้องออกจากหน้า "รับเพลงจาก iPhone" แล้วเข้าใหม่
 
 ## แปลงภาพชีตคอร์ดเป็นไฟล์เพลงด้วย AI
 
@@ -112,8 +121,7 @@ added from an iPhone in Safari while the glasses are on the same Wi-Fi.
 - เป้าหมาย: Android 12 (API 32) ซึ่งเป็นฐานของ YodaOS-Sprite, minSdk 29
 - ฟอนต์ Noto Sans Thai ใช้สัญญาอนุญาต SIL Open Font License (`app/src/main/assets/OFL-NotoSansThai.txt`)
 
-## สิ่งที่ยังไม่ได้ทดสอบกับเครื่องจริง
+## ปัญหาที่ยังเปิดอยู่
 
-- ปุ่มแรกหลังเปิดแอปบางครั้งไม่ทำงาน (กำลังตรวจสอบ)
+- ปุ่มแรกหลังติดตั้งใหม่บางครั้งไม่ทำงาน (เกิดครั้งเดียว ยังทำซ้ำไม่ได้)
 - จอจริงวัดได้ 480×640 แนวตั้ง (240 dpi) ทดสอบบนแว่นแล้วตั้งแต่ 0.1.3
-- แว่นต่อฮอตสปอต iPhone แล้วเปิดพอร์ต 8080 ให้ iPhone เข้าได้หรือไม่
