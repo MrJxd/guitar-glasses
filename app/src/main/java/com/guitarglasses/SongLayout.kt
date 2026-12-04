@@ -94,7 +94,32 @@ object SongLayout {
         return out
     }
 
+    /** True for lines like "[Am] | [Em] | [F] [G] |": only chords, bar lines and spaces. */
+    fun isChordOnly(line: SongLine.Lyric): Boolean = line.hasChords &&
+        line.segments.all { seg -> seg.text.all { it.isWhitespace() || it == '|' || it == '/' || it == '-' || it == '%' || it == '.' } }
+
+    /** Chord-only lines go on one chord row, with the bar lines between the chords: "Am | Em | F | G |". */
+    private fun layoutChordOnly(line: SongLine.Lyric, width: Float, m: Measurer): List<Block.Row> {
+        val rows = mutableListOf<Block.Row>()
+        var items = mutableListOf<Placed>()
+        var x = 0f
+        val space = m.chord(" ").coerceAtLeast(m.chord("M") * 0.3f)
+        fun put(text: String) {
+            val w = m.chord(text)
+            if (x + w > width && items.isNotEmpty()) { rows += Block.Row(items, emptyList(), rows.isEmpty()); items = mutableListOf(); x = 0f }
+            items += Placed(x, text)
+            x += w + space
+        }
+        for (seg in line.segments) {
+            seg.chord?.let { put(it) }
+            seg.text.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }.forEach { put(it) }
+        }
+        if (items.isNotEmpty()) rows += Block.Row(items, emptyList(), rows.isEmpty())
+        return rows
+    }
+
     fun layoutLine(line: SongLine.Lyric, width: Float, m: Measurer): List<Block.Row> {
+        if (isChordOnly(line)) return layoutChordOnly(line, width, m)
         val rows = mutableListOf<Block.Row>()
         var chords = mutableListOf<Placed>()
         var lyrics = mutableListOf<Placed>()

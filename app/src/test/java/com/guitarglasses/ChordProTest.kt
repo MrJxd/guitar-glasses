@@ -148,6 +148,16 @@ class SongLayoutTest {
     }
 
     @Test
+    fun chordOnlyLineKeepsBarsOnTheChordRow() {
+        val rows = SongLayout.layoutLine(SongLine.Lyric(ChordPro.parseLyricLine("[Am] | [Em] | [F] [G] |")), 1000f, m)
+        assertEquals(1, rows.size)
+        assertEquals(listOf("Am", "|", "Em", "|", "F", "G", "|"), rows[0].chords.map { it.text })
+        assertTrue(rows[0].lyrics.isEmpty())
+        val xs = rows[0].chords.map { it.x }
+        assertEquals(xs.sorted(), xs)
+    }
+
+    @Test
     fun keepsWordWithInnerChordTogether() {
         // "re[D]lieved" must not be split across rows
         val rows = SongLayout.layoutLine(
