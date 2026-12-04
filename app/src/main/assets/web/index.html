@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guitar Glasses · เพลงของฉัน</title>
+<style>
+  :root { --bg:#0e0f10; --card:#1a1c1e; --line:#2c2f33; --text:#f1f3f4; --dim:#9aa0a6; --accent:#7cff7c; --danger:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 -apple-system, "Sukhumvit Set", "Thonburi", system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding:12px 16px calc(12px); display:flex; gap:8px; align-items:center; }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  main { padding:16px; max-width:900px; margin:0 auto; }
+  button, .btn { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text); padding:8px 14px; border-radius:10px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#000; border-color:var(--accent); font-weight:600; }
+  button.danger { color:var(--danger); }
+  button:disabled { opacity:.5; }
+  input, textarea { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; width:100%; }
+  textarea { min-height:45vh; font-family:ui-monospace, Menlo, monospace; font-size:15px; line-height:1.45; }
+  .list { list-style:none; padding:0; margin:0; }
+  .list li { padding:12px 14px; background:var(--card); border-radius:12px; margin-bottom:8px; cursor:pointer; }
+  .list li small { color:var(--dim); display:block; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .spacer { flex:1; }
+  .hint { color:var(--dim); font-size:14px; }
+  .msg { padding:10px 14px; border-radius:10px; background:#203820; margin:10px 0; }
+  .msg.err { background:#3a1f1f; }
+  .hidden { display:none !important; }
+  .tabs button.on { border-color:var(--accent); color:var(--accent); }
+  /* preview, close to how the glasses draw it */
+  .preview { background:#000; border-radius:12px; padding:14px; overflow-x:auto; }
+  .preview .meta { color:var(--dim); font-size:13px; border-bottom:1px solid #333; margin-bottom:8px; padding-bottom:4px; }
+  .preview .sec { color:var(--dim); font-weight:700; font-size:13px; text-transform:uppercase; margin-top:10px; }
+  .preview .cmt { color:var(--dim); font-style:italic; }
+  .preview .ln { white-space:nowrap; margin:2px 0; }
+  .preview .seg { display:inline-flex; flex-direction:column; vertical-align:bottom; }
+  .preview .ch { color:var(--accent); font-weight:700; min-height:1.3em; padding-right:.4em; }
+  .preview .ly { white-space:pre; }
+  .preview .gap { height:.6em; }
+  details { background:var(--card); border-radius:12px; padding:10px 14px; margin-top:16px; }
+  details summary { cursor:pointer; }
+  code { background:#000; padding:1px 5px; border-radius:5px; }
+  pre { background:#000; padding:10px; border-radius:8px; overflow-x:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hTitle">🎸 Guitar Glasses</h1>
+  <button id="btnBack" class="hidden">‹ รายการเพลง</button>
+</header>
+<main>
+  <div id="msg" class="msg hidden"></div>
+
+  <!-- PIN -->
+  <section id="vPin" class="hidden">
+    <p>ใส่รหัส PIN 4 หลักที่แสดงบนแว่น</p>
+    <div class="row">
+      <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" style="max-width:140px;font-size:24px;letter-spacing:.3em">
+      <button class="primary" id="btnPin">ตกลง</button>
+    </div>
+  </section>
+
+  <!-- list -->
+  <section id="vList" class="hidden">
+    <div class="row">
+      <button class="primary" id="btnNew">+ เพลงใหม่</button>
+      <label class="btn">นำเข้าไฟล์ <input type="file" id="file" accept=".cho,.chordpro,.crd,.pro,.txt,text/plain" multiple class="hidden"></label>
+    </div>
+    <ul class="list" id="songs"></ul>
+    <p class="hint" id="empty"></p>
+  </section>
+
+  <!-- editor -->
+  <section id="vEdit" class="hidden">
+    <div class="row tabs">
+      <button id="tabEdit" class="on">แก้ไข</button>
+      <button id="tabPreview">ดูตัวอย่าง</button>
+    </div>
+    <div class="row">
+      <span class="hint">ปรับคีย์</span>
+      <button id="trDown">−1</button><span id="trVal" class="hint">0</span><button id="trUp">+1</button>
+    </div>
+    <div id="paneEdit">
+      <textarea id="text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      <div class="row">
+        <button id="btnConvert" title="แปลงเพลงที่คอร์ดอยู่บรรทัดบนเนื้อร้อง">แปลงคอร์ดแบบบรรทัดบน → ChordPro</button>
+        <button id="btnTemplate">ใส่หัวเพลง</button>
+      </div>
+    </div>
+    <div id="panepreview" class="hidden"><div class="preview" id="preview"></div></div>
+    <div class="row">
+      <button class="primary" id="btnSave">บันทึกลงแว่น</button>
+      <span class="spacer"></span>
+      <button class="danger" id="btnDelete">ลบเพลง</button>
+    </div>
+    <details>
+      <summary>วิธีเขียนเพลงแบบ ChordPro</summary>
+      <p>ใส่คอร์ดในวงเล็บเหลี่ยมตรงหน้าพยางค์ที่เปลี่ยนคอร์ด:</p>
+      <pre>{title: ชื่อเพลง}
+{artist: ศิลปิน}
+{key: G}
+{capo: 2}
+{tempo: 84}
+{time: 4/4}
+
+{start_of_verse: Verse 1}
+[G]ถนนสายเดิมที่[D]เคยเดินผ่าน
+{end_of_verse}
+
+{start_of_chorus}
+[C]ทางกลับบ้าน [D]ไม่เคยไกล
+{end_of_chorus}
+
+{chorus}   ← เล่นท่อนฮุกซ้ำ
+{comment: ข้อความเตือนตัวเอง}</pre>
+      <p class="hint"><code>{tempo}</code> คือ BPM ใช้กำหนดความเร็วเลื่อนอัตโนมัติ ปกติหนึ่งบรรทัดยาว 2 ห้อง ถ้าไม่ใช่ ใส่ <code>{x_beats_per_line: 4}</code> (จำนวนจังหวะต่อบรรทัด)</p>
+      <p class="hint">ถ้าวางเพลงที่คอร์ดอยู่บรรทัดบนเนื้อร้อง (แบบเว็บคอร์ดทั่วไป) ให้กดปุ่ม "แปลงคอร์ดแบบบรรทัดบน" แล้วตรวจตำแหน่งคอร์ดในหน้าดูตัวอย่าง</p>
+    </details>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let pin = localStorage.getItem('gg_pin') || '';
+let current = null; // song id or null for a new song
+let dirty = false;
+
+function show(view) {
+  for (const v of ['vPin', 'vList', 'vEdit']) $(v).classList.toggle('hidden', v !== view);
+  $('btnBack').classList.toggle('hidden', view !== 'vEdit');
+}
+function flash(text, err) {
+  const m = $('msg'); m.textContent = text; m.classList.toggle('err', !!err); m.classList.remove('hidden');
+  clearTimeout(flash.t); flash.t = setTimeout(() => m.classList.add('hidden'), err ? 6000 : 2500);
+}
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'X-Pin': pin, 'Content-Type': 'text/plain; charset=utf-8' }, body });
+  if (r.status === 403) {
+    const j = await r.json().catch(() => ({}));
+    localStorage.removeItem('gg_pin'); pin = '';
+    show('vPin');
+    throw new Error(j.error === 'locked' ? 'ใส่ PIN ผิดหลายครั้ง ปิดแล้วเปิดหน้า "รับเพลง" บนแว่นใหม่' : 'PIN ไม่ถูกต้อง');
+  }
+  if (!r.ok) throw new Error('เกิดข้อผิดพลาด ' + r.status);
+  return r;
+}
+
+// ---------- list ----------
+async function loadList() {
+  const songs = await (await api('GET', '/api/songs')).json();
+  const ul = $('songs'); ul.innerHTML = '';
+  for (const s of songs) {
+    const li = document.createElement('li');
+    li.innerHTML = '<span></span><small></small>';
+    li.firstChild.textContent = s.title; li.lastChild.textContent = s.artist || s.id;
+    li.onclick = () => openSong(s.id);
+    ul.appendChild(li);
+  }
+  $('empty').textContent = songs.length ? '' : 'ยังไม่มีเพลง กด "+ เพลงใหม่" เพื่อเริ่ม';
+  show('vList');
+}
+
+async function openSong(id) {
+  const text = await (await api('GET', '/api/songs/' + encodeURIComponent(id))).text();
+  current = id; setText(text); show('vEdit'); setTab('edit');
+}
+function newSong(text) {
+  current = null;
+  setText(text ?? '{title: }\n{artist: }\n{key: }\n{tempo: 80}\n{time: 4/4}\n\n{start_of_verse}\n\n{end_of_verse}\n');
+  show('vEdit'); setTab('edit'); $('text').focus();
+}
+function setText(t) { $('text').value = t; dirty = false; updateTranspose(); }
+
+async function save() {
+  const text = $('text').value;
+  try {
+    if (current) await api('PUT', '/api/songs/' + encodeURIComponent(current), text);
+    else current = (await (await api('POST', '/api/songs', text)).json()).id;
+    dirty = false; flash('บันทึกลงแว่นแล้ว ✓');
+  } catch (e) { flash(e.message, true); }
+}
+async function del() {
+  if (!current) { loadList(); return; }
+  if (!confirm('ลบเพลงนี้ออกจากแว่น?')) return;
+  await api('DELETE', '/api/songs/' + encodeURIComponent(current));
+  flash('ลบแล้ว'); loadList();
+}
+
+// ---------- ChordPro (same rules as the glasses app) ----------
+const SHARPS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLATS  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+function shift(note, n, flat) { let i = SHARPS.indexOf(note); if (i < 0) i = FLATS.indexOf(note); if (i < 0) return note; i = ((i + n) % 12 + 12) % 12; return (flat ? FLATS : SHARPS)[i]; }
+function transposeChord(c, n) {
+  if (!n) return c; const m = c.match(/^([A-G])([#b]?)/); if (!m) return c;
+  const flat = m[2] === 'b'; let rest = c.slice(m[0].length); let out = shift(m[0], n, flat);
+  const sl = rest.lastIndexOf('/');
+  if (sl >= 0) { const bass = rest.slice(sl + 1); if (/^[A-G][#b]?$/.test(bass)) return out + rest.slice(0, sl + 1) + shift(bass, n, bass[1] === 'b' || flat); }
+  return out + rest;
+}
+function parse(src) {
+  const song = { meta: {}, lines: [] }; let chorus = [], collecting = null;
+  const add = (l) => { song.lines.push(l); if (collecting) collecting.push(l); };
+  for (let raw of src.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = raw.replace(/\s+$/, '');
+    if (/^\s*#/.test(line)) continue;
+    const d = line.trim().match(/^\{\s*([A-Za-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}$/);
+    if (d) {
+      const name = d[1].toLowerCase(), v = (d[2] || '').trim();
+      const sec = { start_of_chorus:'Chorus', soc:'Chorus', start_of_verse:'Verse', sov:'Verse', start_of_bridge:'Bridge', sob:'Bridge', start_of_tab:'Tab', sot:'Tab', start_of_intro:'Intro', start_of_outro:'Outro' };
+      if (['title','t'].includes(name)) song.meta.title = v;
+      else if (['subtitle','st','artist'].includes(name)) song.meta.artist = v;
+      else if (['key','capo','tempo','time','transpose'].includes(name)) song.meta[name] = v;
+      else if (sec[name]) { add({ sec: v || sec[name] }); if (sec[name] === 'Chorus') collecting = []; }
+      else if (['end_of_chorus','eoc'].includes(name)) { if (collecting) chorus = collecting; collecting = null; }
+      else if (name === 'chorus') { add({ sec: v || 'Chorus' }); chorus.forEach(add); }
+      else if (['comment','c','ci','cb','highlight'].includes(name) && v) add({ cmt: v });
+      continue;
+    }
+    if (!line.trim()) { if (song.lines.length && !song.lines[song.lines.length - 1].gap) add({ gap: true }); continue; }
+    const segs = []; let pos = 0, chord = null; const re = /\[([^\]]*)\]/g; let m;
+    while ((m = re.exec(line))) { const t = line.slice(pos, m.index); if (t || chord) segs.push({ chord, text: t }); chord = m[1].trim() || null; pos = re.lastIndex; }
+    const tail = line.slice(pos); if (tail || chord) segs.push({ chord, text: tail });
+    add({ segs });
+  }
+  return song;
+}
+function render() {
+  const text = $('text').value; const s = parse(text); const n = parseInt(s.meta.transpose || '0', 10) || 0;
+  const el = $('preview'); el.innerHTML = '';
+  const meta = document.createElement('div'); meta.className = 'meta';
+  meta.textContent = [s.meta.title || 'ไม่มีชื่อเพลง', s.meta.key && ('Key ' + transposeChord(s.meta.key, n)), s.meta.capo && s.meta.capo !== '0' && ('Capo ' + s.meta.capo), '♩' + (s.meta.tempo || 80)].filter(Boolean).join('  ·  ');
+  el.appendChild(meta);
+  for (const l of s.lines) {
+    const d = document.createElement('div');
+    if (l.sec) { d.className = 'sec'; d.textContent = l.sec; }
+    else if (l.cmt) { d.className = 'cmt'; d.textContent = l.cmt; }
+    else if (l.gap) d.className = 'gap';
+    else {
+      d.className = 'ln';
+      for (const sg of l.segs) {
+        const s2 = document.createElement('span'); s2.className = 'seg';
+        const c = document.createElement('span'); c.className = 'ch'; c.textContent = sg.chord ? transposeChord(sg.chord, n) : '';
+        const t = document.createElement('span'); t.className = 'ly'; t.textContent = sg.text || (sg.chord ? ' ' : '');
+        s2.append(c, t); d.appendChild(s2);
+      }
+    }
+    el.appendChild(d);
+  }
+}
+
+// ---------- transpose: stored as {transpose: n} so the original chords stay in the file ----------
+function getTranspose() { const m = $('text').value.match(/^\{\s*transpose\s*:\s*(-?\d+)\s*\}\s*$/m); return m ? parseInt(m[1], 10) : 0; }
+function setTranspose(n) {
+  n = ((n + 6) % 12 + 12) % 12 - 6; // keep between -6 and +5
+  let t = $('text').value; const re = /^\{\s*transpose\s*:.*\}\s*$/m;
+  if (re.test(t)) t = n ? t.replace(re, `{transpose: ${n}}`) : t.replace(/^\{\s*transpose\s*:.*\}\s*\n?/m, '');
+  else if (n) { const lines = t.split('\n'); let i = 0; while (i < lines.length && /^\s*(\{|#)/.test(lines[i])) i++; lines.splice(i, 0, `{transpose: ${n}}`); t = lines.join('\n'); }
+  $('text').value = t; dirty = true; updateTranspose(); render();
+}
+function updateTranspose() { const n = getTranspose(); $('trVal').textContent = (n > 0 ? '+' : '') + n; }
+
+// ---------- "chords on the line above" → ChordPro ----------
+const CHORD_TOKEN = /^(\(?[A-G][#b]?(maj|min|m|M|dim|aug|sus|add|°|ø|\+)?\d*(sus\d|add\d+|[#b]\d+|maj\d*|M\d*)*(\/[A-G][#b]?)?\)?|\||x\d|N\.?C\.?|-+)$/;
+function isChordLine(line) { const toks = line.trim().split(/\s+/); return line.trim() !== '' && toks.every(t => CHORD_TOKEN.test(t)); }
+const isMark = (ch) => /[ัำ-ฺ็-๎̀-ͯ]/.test(ch);
+function mergeChords(chordLine, lyric) {
+  // column → index in lyric, counting only characters that take up space (Thai marks take none)
+  const chords = []; const re = /\S+/g; let m;
+  while ((m = re.exec(chordLine))) if (/^[A-G(N]/.test(m[0])) chords.push({ col: m.index, name: m[0].replace(/[()]/g, '') });
+  const colToIndex = []; let col = 0;
+  for (let i = 0; i < lyric.length; i++) { if (!isMark(lyric[i])) colToIndex[col++] = i; }
+  let out = lyric, offset = 0;
+  for (const c of chords) {
+    let idx = c.col < colToIndex.length ? colToIndex[c.col] : null;
+    // a Thai leading vowel (เ แ โ ใ ไ) belongs to the syllable after it, so put the chord before it
+    if (idx !== null && idx > 0 && /[\u0E40-\u0E44]/.test(lyric[idx - 1])) idx--;
+    if (idx === null) { out += ' '.repeat(Math.max(1, c.col - col)) + `[${c.name}]`; col = c.col + 1; continue; }
+    const ins = `[${c.name}]`; out = out.slice(0, idx + offset) + ins + out.slice(idx + offset); offset += ins.length;
+  }
+  return out;
+}
+function convertChordsOverLyrics(text) {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n'); const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (isChordLine(l)) {
+      const next = lines[i + 1];
+      if (next !== undefined && next.trim() !== '' && !isChordLine(next) && !/^\s*\{/.test(next)) { out.push(mergeChords(l, next)); i++; }
+      else out.push(l.trim().split(/\s+/).filter(t => /^[A-G(N]/.test(t)).map(t => `[${t.replace(/[()]/g, '')}]`).join(' '));
+    } else out.push(l);
+  }
+  return out.join('\n');
+}
+
+// ---------- wiring ----------
+function setTab(t) {
+  $('tabEdit').classList.toggle('on', t === 'edit'); $('tabPreview').classList.toggle('on', t !== 'edit');
+  $('paneEdit').classList.toggle('hidden', t !== 'edit'); $('panepreview').classList.toggle('hidden', t === 'edit');
+  if (t !== 'edit') render();
+}
+$('tabEdit').onclick = () => setTab('edit');
+$('tabPreview').onclick = () => setTab('preview');
+$('trUp').onclick = () => setTranspose(getTranspose() + 1);
+$('trDown').onclick = () => setTranspose(getTranspose() - 1);
+$('text').oninput = () => { dirty = true; updateTranspose(); };
+$('btnSave').onclick = save;
+$('btnDelete').onclick = del;
+$('btnNew').onclick = () => newSong();
+$('btnBack').onclick = () => { if (dirty && !confirm('ยังไม่ได้บันทึก ออกเลยไหม?')) return; loadList(); };
+$('btnConvert').onclick = () => {
+  const before = $('text').value, after = convertChordsOverLyrics(before);
+  if (after === before) { flash('ไม่พบบรรทัดที่มีแต่คอร์ด', true); return; }
+  $('text').value = after; dirty = true; setTab('preview'); flash('แปลงแล้ว ตรวจตำแหน่งคอร์ดในหน้านี้');
+};
+$('btnTemplate').onclick = () => {
+  const t = $('text').value;
+  if (/^\{\s*(title|t)\s*:/m.test(t)) { flash('มีหัวเพลงอยู่แล้ว'); return; }
+  $('text').value = '{title: }\n{artist: }\n{key: }\n{tempo: 80}\n{time: 4/4}\n\n' + t; dirty = true;
+};
+$('file').onchange = async (e) => {
+  for (const f of e.target.files) {
+    let text = await f.text();
+    if (!/^\{\s*(title|t)\s*:/m.test(text)) text = `{title: ${f.name.replace(/\.[^.]+$/, '')}}\n` + text;
+    if (!/\[[^\]]+\]/.test(text)) text = convertChordsOverLyrics(text);
+    try { await api('POST', '/api/songs', text); } catch (err) { flash(err.message, true); return; }
+  }
+  flash(`นำเข้า ${e.target.files.length} เพลงแล้ว`); e.target.value = ''; loadList();
+};
+async function tryPin(p) {
+  pin = p;
+  try { await loadList(); localStorage.setItem('gg_pin', p); } catch (e) { flash(e.message, true); }
+}
+$('btnPin').onclick = () => tryPin($('pin').value.trim());
+$('pin').onkeydown = (e) => { if (e.key === 'Enter') $('btnPin').click(); };
+window.onbeforeunload = () => dirty ? 'unsaved' : undefined;
+
+if (pin) tryPin(pin); else show('vPin');
+</script>
+</body>
+</html>
