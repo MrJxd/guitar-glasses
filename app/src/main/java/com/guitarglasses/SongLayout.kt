@@ -41,14 +41,40 @@ object SongLayout {
         return out
     }
 
-    private data class Piece(val chord: String?, val text: String)
+    private data class Piece(val chord: String?, val text: String, val breakBefore: Boolean)
 
+    /**
+     * Splits a line into pieces at chord positions and at word boundaries of the WHOLE line,
+     * so a word that has a chord in its middle ("re[D]lieved") is still kept together when wrapping.
+     */
     private fun pieces(line: SongLine.Lyric): List<Piece> {
+        val full = line.segments.joinToString("") { it.text }
+        val breaks = HashSet<Int>()
+        if (full.isNotEmpty()) {
+            val it = BreakIterator.getLineInstance(Locale.forLanguageTag("th"))
+            it.setText(full)
+            var b = it.first()
+            while (b != BreakIterator.DONE) { breaks += b; b = it.next() }
+        }
         val out = mutableListOf<Piece>()
+        var offset = 0
         for (seg in line.segments) {
-            val words = splitWords(seg.text)
-            if (words.isEmpty()) out += Piece(seg.chord, "")
-            words.forEachIndexed { i, w -> out += Piece(if (i == 0) seg.chord else null, w) }
+            if (seg.text.isEmpty()) {
+                out += Piece(seg.chord, "", breakBefore = offset in breaks || out.isEmpty())
+                continue
+            }
+            var pieceStart = 0
+            for (i in 1..seg.text.length) {
+                if (i == seg.text.length || (offset + i) in breaks) {
+                    out += Piece(
+                        chord = if (pieceStart == 0) seg.chord else null,
+                        text = seg.text.substring(pieceStart, i),
+                        breakBefore = (offset + pieceStart) in breaks || out.isEmpty(),
+                    )
+                    pieceStart = i
+                }
+            }
+            offset += seg.text.length
         }
         return out
     }
@@ -83,24 +109,44 @@ object SongLayout {
             chords = mutableListOf(); lyrics = mutableListOf(); x = 0f; chordEnd = 0f
         }
 
+        // group pieces into unbreakable units (a word, possibly with chords inside it)
+        val units = mutableListOf<MutableList<Piece>>()
         for (p in pieces(line)) {
-            val textW = if (p.text.isEmpty()) 0f else m.lyric(p.text)
-            val chordW = p.chord?.let { m.chord(it) } ?: 0f
-            var px = x
-            if (p.chord != null) px = maxOf(px, chordEnd)
-            val needed = maxOf(textW, chordW)
-            if (px + needed > width && (chords.isNotEmpty() || lyrics.isNotEmpty())) {
+            if (p.breakBefore || units.isEmpty()) units += mutableListOf(p) else units.last() += p
+        }
+
+        for (unit in units) {
+            // try to place the whole unit on the current row
+            fun place(startX: Float, startChordEnd: Float): Triple<List<Placed>, List<Placed>, Pair<Float, Float>> {
+                val cs = mutableListOf<Placed>(); val ls = mutableListOf<Placed>()
+                var ux = startX; var ce = startChordEnd; var right = startX
+                for (p in unit) {
+                    val textW = if (p.text.isEmpty()) 0f else m.lyric(p.text)
+                    var px = ux
+                    if (p.chord != null) {
+                        px = maxOf(px, ce)
+                        val cw = m.chord(p.chord)
+                        cs += Placed(px, p.chord)
+                        ce = px + cw + gap
+                        right = maxOf(right, px + cw)
+                    }
+                    if (p.text.isNotEmpty()) ls += Placed(px, p.text)
+                    ux = px + textW
+                    right = maxOf(right, ux)
+                }
+                return Triple(cs, ls, Pair(ux, ce).also { lastRight = right })
+            }
+            var r = place(x, chordEnd)
+            if (lastRight > width && (chords.isNotEmpty() || lyrics.isNotEmpty())) {
                 flush()
-                px = 0f
+                r = place(0f, 0f)
             }
-            if (p.chord != null) {
-                chords += Placed(px, p.chord)
-                chordEnd = px + chordW + gap
-            }
-            if (p.text.isNotEmpty()) lyrics += Placed(px, p.text)
-            x = px + textW
+            chords += r.first; lyrics += r.second
+            x = r.third.first; chordEnd = r.third.second
         }
         flush()
         return rows
     }
+
+    private var lastRight = 0f
 }

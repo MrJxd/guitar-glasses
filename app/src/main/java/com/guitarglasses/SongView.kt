@@ -23,6 +23,7 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
             field = value
             stopAuto()
             offset = 0f
+            targetOffset = 0f
             relayout()
         }
 
@@ -67,6 +68,7 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
                 val dt = (frameTimeNanos - lastFrameNanos) / 1e9f
                 autoBeat += dt * s.effectiveTempo / 60f * speed
                 offset = offsetForBeat(autoBeat)
+                targetOffset = offset
                 if (offset >= maxOffset()) {
                     offset = maxOffset()
                     stopAuto()
@@ -130,6 +132,8 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
         laid = fixed
         contentHeight = y
         offset = offset.coerceIn(0f, maxOffset())
+        targetOffset = offset
+        computePageTops()
         invalidate()
         onStatusChanged?.invoke()
     }
@@ -164,21 +168,39 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
 
     fun pageForward() {
         if (autoScrolling) { changeSpeed(+0.1f); return }
-        val bottom = offset + viewport
-        // the last block that is fully visible stays on screen as the new top line (for continuity)
-        val lastFull = laid.lastOrNull { it.top + it.height <= bottom + 0.5f && it.top >= offset }
+        targetOffset = nextPageTop(targetOffset)
+        scrollToAnimated(targetOffset)
+    }
+
+    /** Where the next page starts: the last fully visible block stays on screen as the new top (for continuity). */
+    private fun nextPageTop(from: Float): Float {
+        val bottom = from + viewport
+        val lastFull = laid.lastOrNull { it.top + it.height <= bottom + 0.5f && it.top >= from }
         var target = lastFull?.top ?: bottom
-        if (target <= offset + 1f) target = laid.firstOrNull { it.top > offset + 1f }?.top ?: bottom
-        scrollToAnimated(target.coerceAtMost(maxOffset()))
+        if (target <= from + 1f) target = laid.firstOrNull { it.top > from + 1f }?.top ?: bottom
+        return target.coerceAtMost(maxOffset())
+    }
+
+    private var pageTops: List<Float> = listOf(0f)
+    /** Where paging is heading (can be ahead of [offset] while the scroll animation runs). */
+    private var targetOffset = 0f
+
+    private fun computePageTops() {
+        val tops = mutableListOf(0f)
+        var guard = 0
+        while (tops.last() < maxOffset() - 1f && guard++ < 500) {
+            val next = nextPageTop(tops.last())
+            if (next <= tops.last() + 1f) break
+            tops += next
+        }
+        pageTops = tops
     }
 
     fun pageBack() {
         if (autoScrolling) { changeSpeed(-0.1f); return }
-        // find the top so that the current top block becomes the last fully visible block
-        val curTopBlock = laid.firstOrNull { it.top >= offset - 0.5f } ?: return scrollToAnimated(0f)
-        val wantBottom = curTopBlock.top + curTopBlock.height
-        val target = laid.firstOrNull { it.top >= wantBottom - viewport }?.top ?: 0f
-        scrollToAnimated(if (target >= offset - 1f) laid.lastOrNull { it.top < offset - 1f }?.top ?: 0f else target)
+        // go back to the page start before the current position (pages are the same ones paging forward uses)
+        targetOffset = pageTops.lastOrNull { it < targetOffset - 1f } ?: 0f
+        scrollToAnimated(targetOffset)
     }
 
     fun toggleAuto() = if (autoScrolling) stopAuto() else startAuto()
@@ -259,11 +281,9 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
         val parts = mutableListOf(s.title)
         s.displayKey?.let { parts += "Key $it" }
         if (s.capo > 0) parts += "Capo ${s.capo}"
-        parts += "♩${s.effectiveTempo}"
-        val right = when {
-            autoScrolling -> "▶ ${"%.1f".format(speed)}x"
-            else -> pageLabel()
-        }
+        parts += "${s.effectiveTempo} BPM"
+        val right = listOf(if (autoScrolling) "▶ ${"%.1f".format(speed)}x" else "", pageLabel())
+            .filter { it.isNotEmpty() }.joinToString("  ")
         val y = headerPaint.fontSpacing
         val rightW = headerPaint.measureText(right)
         canvas.save()
@@ -275,10 +295,9 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
     }
 
     private fun pageLabel(): String {
-        if (contentHeight <= viewport || viewport <= 0f) return ""
-        val pages = kotlin.math.ceil(contentHeight / viewport).toInt()
-        val page = min(pages, (offset / viewport).toInt() + 1).let { if (offset >= maxOffset() - 1f) pages else it }
-        return "$page/$pages"
+        if (pageTops.size <= 1) return ""
+        val page = pageTops.indexOfLast { it <= targetOffset + 1f } + 1
+        return "${page.coerceAtLeast(1)}/${pageTops.size}"
     }
 
     override fun onDetachedFromWindow() {

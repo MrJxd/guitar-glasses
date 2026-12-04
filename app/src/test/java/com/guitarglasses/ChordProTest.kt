@@ -148,6 +148,22 @@ class SongLayoutTest {
     }
 
     @Test
+    fun keepsWordWithInnerChordTogether() {
+        // "re[D]lieved" must not be split across rows
+        val rows = SongLayout.layoutLine(
+            SongLine.Lyric(ChordPro.parseLyricLine("And [G]grace my fears re[D]lieved")), 210f, m
+        )
+        assertTrue(rows.size >= 2)
+        val firstRowText = rows[0].lyrics.joinToString("") { it.text }
+        assertTrue("row 0 was '$firstRowText'", !firstRowText.endsWith("re"))
+        val withD = rows.first { r -> r.chords.any { it.text == "D" } }
+        val d = withD.chords.first { it.text == "D" }
+        val lieved = withD.lyrics.first { it.text.startsWith("lieved") }
+        assertEquals(lieved.x, d.x)
+        assertTrue(withD.lyrics.any { it.text.startsWith("re") })
+    }
+
+    @Test
     fun splitsThaiIntoWords() {
         val words = SongLayout.splitWords("ฉันรักเธอมากมาย")
         assertTrue("expected several Thai words but got $words", words.size >= 3)
