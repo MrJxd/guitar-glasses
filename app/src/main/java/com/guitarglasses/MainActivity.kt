@@ -37,6 +37,36 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val crash = App.crashFile(this)
+        if (crash.exists()) {
+            val text = crash.readText()
+            crash.delete()
+            showError("แอปปิดไปเพราะเกิดข้อผิดพลาดครั้งก่อน:", text)
+            return
+        }
+        try {
+            start()
+        } catch (e: Throwable) {
+            showError("เปิดแอปไม่สำเร็จ:", App.describe(e))
+        }
+    }
+
+    private var errorMode = false
+
+    /** Plain Android views only, so this still works if our own drawing code is what failed. */
+    private fun showError(title: String, detail: String) {
+        errorMode = true
+        val tv = android.widget.TextView(this).apply {
+            setTextColor(android.graphics.Color.WHITE)
+            setBackgroundColor(android.graphics.Color.BLACK)
+            textSize = 12f
+            setPadding(16, 16, 16, 16)
+            text = "Guitar Glasses ${BuildInfo.VERSION}\n$title\n\n${detail.take(3000)}\n\n(แตะหรือกดกลับเพื่อปิด แล้วเปิดใหม่)"
+        }
+        setContentView(android.widget.ScrollView(this).apply { addView(tv) })
+    }
+
+    private fun start() {
         fonts = Fonts(this)
         repo = SongRepository(this)
         scaleIndex = getSharedPreferences("app", Context.MODE_PRIVATE).getInt("scale", 1).coerceIn(0, scales.size - 1)
@@ -171,6 +201,10 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (errorMode) {
+            if (event.action == KeyEvent.ACTION_UP && keyToCmd(event.keyCode) != null) finish()
+            return true
+        }
         val cmd = keyToCmd(event.keyCode)
         if (event.action == KeyEvent.ACTION_DOWN) {
             lastKey = KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_") + " (${event.keyCode})"
@@ -218,11 +252,13 @@ class MainActivity : Activity() {
     })
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (errorMode) { if (ev.action == MotionEvent.ACTION_UP) finish(); return true }
         gestures.onTouchEvent(ev)
         return true
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (errorMode) return true
         if (ev.isFromSource(InputDevice.SOURCE_TOUCHPAD) || ev.isFromSource(InputDevice.SOURCE_TOUCH_NAVIGATION)) {
             gestures.onTouchEvent(ev)
             return true
@@ -236,7 +272,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        songView.stopAuto()
+        if (::songView.isInitialized) songView.stopAuto()
     }
 
     override fun onDestroy() {
