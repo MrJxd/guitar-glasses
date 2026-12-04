@@ -90,7 +90,7 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
     private fun relayout() {
         val s = song
         if (s == null || width == 0) { laid = emptyList(); invalidate(); return }
-        val base = min(width, height) / 12f * scale
+        val base = min(width, height) / 20f * scale
         lyricPaint.textSize = base
         chordPaint.textSize = base * 0.9f
         sectionPaint.textSize = base * 0.7f

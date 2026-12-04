@@ -18,6 +18,9 @@ class MenuView(context: Context, private val fonts: Fonts) : View(context) {
     var footer = ""
     var items: List<Item> = emptyList()
         set(value) { field = value; selected = selected.coerceIn(0, maxOf(0, value.size - 1)); invalidate() }
+    /** Text size scale, shared with the song view. */
+    var scale = 1f
+        set(value) { field = value; invalidate() }
     var selected = 0
         set(value) { field = value; invalidate() }
 
@@ -33,7 +36,7 @@ class MenuView(context: Context, private val fonts: Fonts) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(Color.BLACK)
-        val base = min(width, height) / 13f
+        val base = min(width, height) / 21f * scale
         titlePaint.textSize = base
         subPaint.textSize = base * 0.65f
         headPaint.textSize = base * 0.7f

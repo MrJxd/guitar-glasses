@@ -31,8 +31,8 @@ class MainActivity : Activity() {
     private var server: WebServer? = null
     private var lastKey = ""
 
-    private val scales = listOf(0.8f, 1f, 1.2f, 1.4f, 1.7f)
-    private var scaleIndex = 1
+    private val scales = listOf(0.6f, 0.7f, 0.8f, 0.9f, 1f, 1.2f, 1.4f)
+    private var scaleIndex = 4
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,10 +69,11 @@ class MainActivity : Activity() {
     private fun start() {
         fonts = Fonts(this)
         repo = SongRepository(this)
-        scaleIndex = getSharedPreferences("app", Context.MODE_PRIVATE).getInt("scale", 1).coerceIn(0, scales.size - 1)
+        scaleIndex = getSharedPreferences("app", Context.MODE_PRIVATE).getInt("scale_v2", 4).coerceIn(0, scales.size - 1)
 
         menu = MenuView(this, fonts)
         songView = SongView(this, fonts).apply { scale = scales[scaleIndex] }
+        menu.scale = scales[scaleIndex]
         syncView = SyncView(this, fonts)
         root = FrameLayout(this)
         setContentView(root)
@@ -122,8 +123,9 @@ class MainActivity : Activity() {
             i == songs.size -> showSync()
             else -> {
                 scaleIndex = (scaleIndex + 1) % scales.size
-                getSharedPreferences("app", Context.MODE_PRIVATE).edit().putInt("scale", scaleIndex).apply()
+                getSharedPreferences("app", Context.MODE_PRIVATE).edit().putInt("scale_v2", scaleIndex).apply()
                 songView.scale = scales[scaleIndex]
+                menu.scale = scales[scaleIndex]
                 val keep = menu.selected
                 showList()
                 menu.selected = keep
