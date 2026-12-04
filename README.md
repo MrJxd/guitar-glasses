@@ -15,6 +15,16 @@ added from an iPhone in Safari while the glasses are on the same Wi-Fi.
 - รับเพลงจาก iPhone ผ่านหน้าเว็บที่แว่นเปิดเอง (ไม่ต้องมีเซิร์ฟเวอร์ ไม่ต้องใช้อินเทอร์เน็ต)
 - แปลงเพลงที่คอร์ดอยู่บรรทัดบนเนื้อร้อง (แบบเว็บคอร์ดทั่วไป) เป็น ChordPro ให้อัตโนมัติ
 
+## ดาวน์โหลด
+
+ไฟล์ติดตั้ง: [release/guitar-glasses-0.1.0.apk](release/guitar-glasses-0.1.0.apk) (เปิดลิงก์แล้วกดปุ่มดาวน์โหลด ⤓ มุมขวา)
+
+## ติดตั้งผ่านแอป Hi Rokid บน iPhone
+
+1. ดาวน์โหลดไฟล์ .apk ลงแอป Files ของ iPhone
+2. เปิดแอป Hi Rokid ที่เชื่อมกับแว่นอยู่ > Toolbox > Install a new app
+3. เลือกไฟล์ guitar-glasses-0.1.0.apk แล้วกดยืนยันการติดตั้ง
+
 ## ติดตั้งลงแว่น (ADB)
 
 1. ติดตั้ง ADB บนคอมพิวเตอร์
