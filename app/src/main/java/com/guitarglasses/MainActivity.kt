@@ -115,6 +115,7 @@ class MainActivity : Activity() {
             i < songs.size -> {
                 val song = repo.load(songs[i].id) ?: return
                 screen = Screen.SONG
+                songView.songKey = songs[i].id
                 songView.song = song
                 setScreenView(songView)
             }

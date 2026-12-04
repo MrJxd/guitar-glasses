@@ -22,6 +22,7 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
         set(value) {
             field = value
             stopAuto()
+            speed = songKey?.let { speedPrefs.getFloat(it, 1f) } ?: 1f
             offset = 0f
             targetOffset = 0f
             relayout()
@@ -58,6 +59,10 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
         private set
     var speed = 1f
         private set
+
+    /** Remembers the auto-scroll speed per song. Set before [song]. */
+    var songKey: String? = null
+    private val speedPrefs = context.getSharedPreferences("speed", Context.MODE_PRIVATE)
     private var autoBeat = 0f // position in beats from the start of the song
     private var lastFrameNanos = 0L
     private val frameCallback = object : Choreographer.FrameCallback {
@@ -226,7 +231,8 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
     }
 
     fun changeSpeed(delta: Float) {
-        speed = (speed + delta).coerceIn(0.3f, 3f)
+        speed = (Math.round((speed + delta) * 10) / 10f).coerceIn(0.3f, 3f)
+        songKey?.let { speedPrefs.edit().putFloat(it, speed).apply() }
         onStatusChanged?.invoke()
         invalidate()
     }
@@ -284,8 +290,8 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
         val parts = mutableListOf(s.title)
         s.displayKey?.let { parts += "Key $it" }
         if (s.capo > 0) parts += "Capo ${s.capo}"
-        parts += "${s.effectiveTempo} BPM"
-        val right = listOf(if (autoScrolling) "▶ ${"%.1f".format(speed)}x" else "", pageLabel())
+        parts += "${Math.round(s.effectiveTempo * speed)} BPM"
+        val right = listOf(if (autoScrolling) "▶ ${"%.1f".format(speed)}x" else if (speed != 1f) "${"%.1f".format(speed)}x" else "", pageLabel())
             .filter { it.isNotEmpty() }.joinToString("  ")
         val y = headerPaint.fontSpacing
         val rightW = headerPaint.measureText(right)
