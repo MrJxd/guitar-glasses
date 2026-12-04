@@ -16,7 +16,7 @@ import java.net.NetworkInterface
 import kotlin.math.abs
 
 class MainActivity : Activity() {
-    private enum class Screen { LIST, SONG, SYNC }
+    private enum class Screen { SPLASH, LIST, SONG, SYNC }
 
     private lateinit var fonts: Fonts
     private lateinit var repo: SongRepository
@@ -76,7 +76,7 @@ class MainActivity : Activity() {
         syncView = SyncView(this, fonts)
         root = FrameLayout(this)
         setContentView(root)
-        showList()
+        showSplash()
     }
 
     // ---------- screens ----------
@@ -96,8 +96,16 @@ class MainActivity : Activity() {
         setScreenView(menu)
     }
 
+    private val endSplash = Runnable { if (screen == Screen.SPLASH) showList() }
+
+    private fun showSplash() {
+        screen = Screen.SPLASH
+        setScreenView(SplashView(this, fonts))
+        handler.postDelayed(endSplash, 1500)
+    }
+
     private fun updateFooter() {
-        menu.footer = if (lastKey.isNotEmpty()) "ปุ่มล่าสุด: $lastKey" else "ปัดเพื่อเลือก · แตะเพื่อเปิด"
+        menu.footer = "${BuildInfo.CREDIT} · v${BuildInfo.VERSION}"
         menu.invalidate()
     }
 
@@ -233,6 +241,7 @@ class MainActivity : Activity() {
 
     private fun handle(cmd: Cmd) {
         when (screen) {
+            Screen.SPLASH -> { handler.removeCallbacks(endSplash); showList() }
             Screen.LIST -> when (cmd) {
                 Cmd.FORWARD -> menu.move(+1)
                 Cmd.BACK -> menu.move(-1)
