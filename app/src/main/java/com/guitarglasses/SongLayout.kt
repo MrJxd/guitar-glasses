@@ -17,7 +17,7 @@ sealed class Block {
     data class Comment(val text: String) : Block()
     object Gap : Block()
     /** A chord row and/or a lyric row. [first] is true for the first row of a source line. */
-    data class Row(val chords: List<Placed>, val lyrics: List<Placed>, val first: Boolean) : Block()
+    data class Row(val chords: List<Placed>, val lyrics: List<Placed>, val first: Boolean, val scale: Float = 1f) : Block()
 }
 
 /**
@@ -35,7 +35,7 @@ object SongLayout {
                 is SongLine.Section -> out += Block.Section(line.label)
                 is SongLine.Comment -> out += Block.Comment(line.text)
                 SongLine.Blank -> out += Block.Gap
-                is SongLine.Lyric -> out += layoutLine(line, width, m)
+                is SongLine.Lyric -> out += fitLine(line, width, m)
             }
         }
         return out
@@ -92,6 +92,26 @@ object SongLayout {
             end = it.next()
         }
         return out
+    }
+
+    /** Lines up to this much wider than the screen are shrunk to fit on one row instead of wrapping. */
+    const val MAX_SHRINK = 1.25f
+
+    /**
+     * Wraps a line, unless it is only a little too long: then it stays on one row drawn slightly smaller,
+     * so a single word is not left alone on the next row.
+     */
+    fun fitLine(line: SongLine.Lyric, width: Float, m: Measurer): List<Block.Row> {
+        val rows = layoutLine(line, width, m)
+        if (rows.size <= 1) return rows
+        val wide = layoutLine(line, width * MAX_SHRINK, m)
+        if (wide.size != 1) return rows
+        val row = wide[0]
+        val right = maxOf(
+            row.chords.maxOfOrNull { it.x + m.chord(it.text) } ?: 0f,
+            row.lyrics.maxOfOrNull { it.x + m.lyric(it.text) } ?: 0f,
+        )
+        return listOf(row.copy(scale = (width / right).coerceAtMost(1f)))
     }
 
     /** True for lines like "[Am] | [Em] | [F] [G] |": only chords, bar lines and spaces. */

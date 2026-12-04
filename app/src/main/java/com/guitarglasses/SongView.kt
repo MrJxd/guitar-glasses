@@ -110,7 +110,7 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
                     val ch = if (b.chords.isNotEmpty()) chordPaint.fontSpacing * 0.95f else 0f
                     val ly = if (b.lyrics.isNotEmpty()) lyricPaint.fontSpacing * 1.05f else lyricPaint.fontSpacing * 0.2f
                     // a wrapped continuation row shares the time of its source line
-                    (ch + ly) to (if (b.first) beatsPerRow else 0f)
+                    ((ch + ly) * b.scale) to (if (b.first) beatsPerRow else 0f)
                 }
             }
             out += Laid(b, y, h, beats)
@@ -261,6 +261,8 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
                 is Block.Comment -> canvas.drawText(b.text, 0f, l.top + commentPaint.fontSpacing * 0.9f, commentPaint)
                 Block.Gap -> {}
                 is Block.Row -> {
+                    canvas.save()
+                    canvas.scale(b.scale, b.scale, 0f, l.top)
                     var y = l.top
                     if (b.chords.isNotEmpty()) {
                         y += chordPaint.fontSpacing * 0.85f
@@ -271,6 +273,7 @@ class SongView(context: Context, private val fonts: Fonts) : View(context) {
                         y += lyricPaint.fontSpacing * 0.9f
                         b.lyrics.forEach { canvas.drawText(it.text, it.x, y, lyricPaint) }
                     }
+                    canvas.restore()
                 }
             }
         }

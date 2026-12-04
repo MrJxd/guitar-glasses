@@ -148,6 +148,15 @@ class SongLayoutTest {
     }
 
     @Test
+    fun slightlyLongLineShrinksInsteadOfWrapping() {
+        val line = SongLine.Lyric(ChordPro.parseLyricLine("[C]one two three four"))  // 190px
+        val rows = SongLayout.fitLine(line, 170f, m)
+        assertEquals(1, rows.size)
+        assertTrue(rows[0].scale < 1f && rows[0].scale > 0.85f)
+        assertTrue(SongLayout.fitLine(line, 100f, m).size > 1) // far too long: wraps
+    }
+
+    @Test
     fun chordOnlyLineKeepsBarsOnTheChordRow() {
         val rows = SongLayout.layoutLine(SongLine.Lyric(ChordPro.parseLyricLine("[Am] | [Em] | [F] [G] |")), 1000f, m)
         assertEquals(1, rows.size)
