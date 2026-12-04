@@ -186,6 +186,10 @@ class MainActivity : Activity() {
 
     private enum class Cmd { FORWARD, BACK, SELECT, EXIT }
 
+    private var lastCmd: Cmd? = null
+    private var lastCmdKey = 0
+    private var lastCmdTime = 0L
+
     private fun keyToCmd(code: Int): Cmd? = when (code) {
         KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_PAGE_DOWN,
         KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_VOLUME_DOWN,
@@ -210,12 +214,19 @@ class MainActivity : Activity() {
             lastKey = KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_") + " (${event.keyCode})"
             if (screen == Screen.LIST) updateFooter()
         }
+        // the touchpad also sends KEYCODE_NOTIFICATION while swiping; don't let it leave the app
+        if (event.keyCode == KeyEvent.KEYCODE_NOTIFICATION) return true
         if (cmd == null) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN) {
             // volume keys only page inside a song, elsewhere they keep changing the volume
             val isVolume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
             if (isVolume && screen != Screen.SONG) return super.dispatchKeyEvent(event)
-            if (event.repeatCount == 0 || cmd == Cmd.FORWARD || cmd == Cmd.BACK) handle(cmd)
+            // The Rokid temple touchpad sends two keys for one swipe (DPAD_RIGHT then DPAD_DOWN),
+            // so the same command from a different key within a short time counts once.
+            val now = event.eventTime
+            val duplicate = cmd == lastCmd && event.keyCode != lastCmdKey && now - lastCmdTime < 250
+            lastCmd = cmd; lastCmdKey = event.keyCode; lastCmdTime = now
+            if (!duplicate && (event.repeatCount == 0 || cmd == Cmd.FORWARD || cmd == Cmd.BACK)) handle(cmd)
         }
         return true
     }

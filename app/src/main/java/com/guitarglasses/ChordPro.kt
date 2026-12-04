@@ -43,8 +43,9 @@ data class Song(
 }
 
 object ChordPro {
-    private val directive = Regex("""^\{\s*([A-Za-z_]+)\s*(?:[:\s]\s*(.*?))?\s*}\s*$""")
-    private val chordMarker = Regex("""\[([^\]]*)]""")
+    // Android's ICU regex engine is stricter than the JVM's: every literal { } [ ] must be escaped.
+    private val directive = Regex("""^\{\s*([A-Za-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}\s*$""")
+    private val chordMarker = Regex("""\[([^\]]*)\]""")
 
     fun parse(source: String, fallbackTitle: String = "ไม่มีชื่อเพลง"): Song {
         var title: String? = null
